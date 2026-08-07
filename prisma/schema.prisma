@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         String    @default("MEMBER") // "ADMIN" | "MEMBER"
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[] @relation("SessionUpdater")
+}
+
+model App {
+  id           Int       @id @default(autoincrement())
+  name         String
+  slug         String    @unique
+  url          String
+  icon         String    @default("🔗")
+  color        String    @default("#6366f1")
+  category     String    @default("General")
+  cookieDomain String    @default("") // domain tempat cookies akan dipasang (referensi saja)
+  order        Int       @default(0)
+  session      Session?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Session {
+  id          Int      @id @default(autoincrement())
+  appId       Int      @unique
+  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  cookieData  String   // JSON array cookies yang di-encrypt AES-256-GCM
+  updatedById Int?
+  updatedBy   User?    @relation("SessionUpdater", fields: [updatedById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
